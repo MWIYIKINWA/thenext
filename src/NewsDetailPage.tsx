@@ -1,0 +1,223 @@
+import Link  from 'next/link';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import heroBg from '@/assets/images/header1.webp';
+import { categories, blogPosts } from '@/services/getnews';
+import WhatsAppChat from '@/components/whatsapp';
+import ScrollToTop from '@/components/scroll_to_top';
+import PageHeader from '@/components/ui/PageHeader';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCalendar, faNewspaper } from '@fortawesome/free-solid-svg-icons';
+import Share from '@/components/Share';
+import { useParams } from 'next/navigation';
+import Head from 'next/head';
+
+const NewsDetail = () => {
+   const {blogposts} = blogPosts();
+   const { id } = useParams<{ id: string }>();
+
+   const featuredPost = blogposts.length > 0 ? {
+    id: blogposts[0].id,
+    title: blogposts[0].title,
+    excerpt: blogposts[0].body,
+    author: blogposts[0].author_name,
+    date: blogposts[0].created_at,
+    readTime: blogposts[0].read_time,
+    category: blogposts[0].category,
+    image: blogposts[0].featured_image,
+    tags: blogposts[0].tags,
+  } : null;
+
+  // Combine featured and blog posts
+  const post = blogposts.find(p => p.id.toString() === id);
+
+  if (!post) {
+    return (
+      <div className="min-h-screen">
+        <Header />
+        <WhatsAppChat />
+        <ScrollToTop />
+        <div className="container-custom py-20 text-center my-20">
+          <h1 className="text-2xl font-bold mb-4">Article</h1>
+          <p className="text-muted-foreground mb-6">
+            ARTICLE LOADING...
+          </p>
+          <Button asChild>
+            <Link href="/store-news">Back to News</Link>
+          </Button>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+
+  const burl = "https://contivibemedia.com";
+  const shareUrl = `${burl}/news/${post.title}`;
+  const imageUrl = post.featured_image.startsWith("http")
+    ? post.featured_image
+    : `${burl}${post.featured_image}`;
+
+  // const relatedPosts = allPosts
+  //   .filter(p => p.id !== post.id && p.category === post.category)
+  //   .slice(0, 3);
+
+  const breadcrumbs = [
+    { name: 'Home', href: '/' },
+    { name: 'Sector News', href: '/store-news' },
+  ];
+
+  return (
+    <div className="min-h-screen">
+      <Header />
+      <WhatsAppChat />
+      <ScrollToTop />
+
+      
+      <Head>
+        <title>{post.title} | Contivibe Media</title>
+        <meta name="description" content={post.category} />
+        <meta property="og:title" content={post.title} />
+        <meta property="og:description" content={post.title} />
+        <meta property="og:url" content={shareUrl} />
+        <meta property="og:image" content={imageUrl} />
+        <meta property="og:type" content="article" />
+        <meta property="og:site_name" content="Contivibe Media" />
+      </Head>
+
+      {/* Page Header */}
+      <PageHeader
+        title={post.title}
+        breadcrumbs={breadcrumbs}
+        backgroundImage='/assets/images/header1.webp'
+      />
+
+      <main>
+        {/* STRIP */}
+        <div className="py-4 bg-primary text-white flex justify-between font-roboto">
+          <div className="flex ml-10 space-x-2">
+            <FontAwesomeIcon icon={faNewspaper} className="text-2xl" />
+            <h6>Contivibe Media</h6>
+          </div>
+          <div className="flex mr-10 space-x-2">
+            <FontAwesomeIcon icon={faCalendar} className="text-2xl" />
+            <h6>{new Date(post.created_at).toISOString().slice(0, 10)}</h6>
+          </div>
+        </div>
+
+        {/* Article Content */}
+        <section className="py-5 font-roboto">
+          <div className="container-custom">
+            <div className="max-w-3xl mx-auto">
+              {/* Article image + meta */}
+              <div className="mb-8">
+                <img
+                  src={post.featured_image}
+                  alt={post.title}
+                  className="w-full h-64 md:h-96 object-cover rounded-lg"
+                />
+                <div className="mt-4 flex items-center justify-between">
+                  <Badge variant="secondary">
+                    {post.category}
+                  </Badge>
+                  <Badge variant="secondary" className="bg-primary text-white">
+                    By {post.author_name}
+                  </Badge>
+                  <small className="font-sans">{post.read_time} min read</small>
+                </div>
+              </div>
+
+              {/* Article body */}
+              <div className="prose max-w-none">
+                <div
+                  className="text-lg text-foreground mb-6 leading-relaxed text-sm text-justify"
+                  dangerouslySetInnerHTML={{ __html: post.body }}
+                />
+
+                {/* Tags + Share */}
+                <div className="mt-8 pt-6 border-t">
+                  <div className="flex flex-wrap gap-2">
+                    {post.tags.map((tag, index) => (
+                      <Badge key={index} variant="outline" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+ 
+                </div>
+
+              </div>
+                    <Share
+                    description={post.category}
+                    title={post.title}
+                    url={shareUrl}
+                    image={imageUrl}
+                  />
+            </div>
+        
+  
+          
+          </div>
+            
+        </section>
+
+
+
+        {/* Related Articles (optional, kept commented out) */}
+        {/* 
+        {relatedPosts.length > 0 && (
+          <section className="py-12 bg-muted/30 font-roboto">
+            <div className="container-custom">
+              <h2 className="text-2xl font-bold mb-8">Related Articles</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {relatedPosts.map(relatedPost => (
+                  <Link to={`/news/${relatedPost.id}`} key={relatedPost.id}>
+                    <Card className="border-0 shadow-md hover:shadow-lg transition-shadow">
+                      <img
+                        src={relatedPost.image}
+                        alt={relatedPost.title}
+                        className="w-full h-48 object-cover"
+                      />
+                      <CardContent className="p-4">
+                        <div className="flex items-center text-xs text-muted-foreground mb-2">
+                          <Calendar className="w-3 h-3 mr-1" />
+                          {new Date(relatedPost.date).toLocaleDateString()}
+                        </div>
+                        <h3 className="font-bold mb-2 line-clamp-2">
+                          {relatedPost.title}
+                        </h3>
+                        <div
+                          className="text-sm text-muted-foreground mb-4 line-clamp-2"
+                          dangerouslySetInnerHTML={{
+                            __html:
+                              relatedPost.excerpt.length > 100
+                                ? relatedPost.excerpt.slice(0, 100) + "..."
+                                : relatedPost.excerpt,
+                          }}
+                        />
+                        <Button asChild variant="outline" size="sm">
+                          <Link to={`/news/${relatedPost.id}`}>
+                            Read More
+                          </Link>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        )} 
+        */}
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default NewsDetail;
+
+
